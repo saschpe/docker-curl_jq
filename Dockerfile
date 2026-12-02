@@ -13,7 +13,7 @@
 ARG base=3.23.5
 
 FROM alpine:${base}
-LABEL maintainer="Sascha Peilicke <sascha@peilicke.de"
+LABEL maintainer="Sascha Peilicke <sascha@peilicke.de>"
 LABEL description="Curl and JQ"
 
 RUN apk add curl jq
