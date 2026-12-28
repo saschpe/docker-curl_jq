@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd)
+tmpdir=$(mktemp -d)
+trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
+
+printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" > "$BUILD_ARGS"' > "$tmpdir/docker"
+chmod +x "$tmpdir/docker"
+export BUILD_ARGS="$tmpdir/args"
+PATH="$tmpdir:$PATH" "$SCRIPT_DIR/build" --docker --base 9.9 --platforms linux/arm64
+
+grep -Fx -- 'base=9.9' "$BUILD_ARGS" >/dev/null
+grep -Fx -- 'linux/arm64' "$BUILD_ARGS" >/dev/null
+grep -Fx -- 'saschpe/curl_jq:9.9' "$BUILD_ARGS" >/dev/null
+
+for option in --base --platforms --unknown; do
+  rm -f "$BUILD_ARGS"
+  if PATH="$tmpdir:$PATH" "$SCRIPT_DIR/build" --docker "$option" >/dev/null 2>&1; then
+    printf 'Expected %s to fail\n' "$option" >&2
+    exit 1
+  fi
+  if [ -e "$BUILD_ARGS" ]; then
+    printf 'Unexpected build for %s\n' "$option" >&2
+    exit 1
+  fi
+done
+
+for option in --base --platforms; do
+  rm -f "$BUILD_ARGS"
+  if PATH="$tmpdir:$PATH" "$SCRIPT_DIR/build" --docker "$option" --push >/dev/null 2>&1; then
+    printf 'Expected %s --push to fail\n' "$option" >&2
+    exit 1
+  fi
+  if [ -e "$BUILD_ARGS" ]; then
+    printf 'Unexpected build for %s --push\n' "$option" >&2
+    exit 1
+  fi
+done

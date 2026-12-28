@@ -34,15 +34,24 @@ tool="${DEFAULT_TOOL}"
 while [ $# -gt 0 ]; do
   key="$1"
   case $key in
-  --base) base="$2" shift ;; # past argument
+  --base | --platforms)
+    case ${2-} in
+      '' | -*) die "Option ${key} requires a value" >&2 ;;
+    esac
+    if [ "${key}" = --base ]; then
+      base="$2"
+    else
+      platforms="$2"
+    fi
+    shift
+    ;;
   --container) tool="container" ;;
   --docker) tool="docker" ;;
-  --platforms) platforms="$2" shift ;; # past argument
   --podman) tool="podman" ;;
   --push) cmd_push=true ;;
   --verbose) progress=plain ;;
   -h | --help) usage ;;
-  *) ;; # unknown option
+  *) die "Unknown option: ${key}" >&2 ;;
   esac
   shift # past argument or value
 done
